@@ -37,29 +37,24 @@ def create_account(payload):
 def today_note(prefix):
     return f"{prefix} | {datetime.now().strftime('%Y-%m-%d')} | source: website scraper"
 
-# Summary metrics
 approved = sum(1 for v in decisions.values() if "Rejected" not in v)
 rejected = sum(1 for v in decisions.values() if "Rejected" in v)
-pending = len(matches) - len(decisions)
+pending_count = len([m for m in matches if m["community"]["name"] not in decisions])
 
 col1, col2, col3 = st.columns(3)
-col1.metric("Approved", approved)
-col2.metric("Rejected", rejected)
-col3.metric("Pending", pending)
-
+col1.metric("Pending", pending_count)
+col2.metric("Approved", approved)
+col3.metric("Rejected", rejected)
 st.divider()
 
-status_filter = st.selectbox("Show", ["All", "CONFIDENT", "REVIEW", "NO MATCH"])
-filtered = matches if status_filter == "All" else [m for m in matches if m["status"] == status_filter]
-st.write(f"Showing {len(filtered)} items")
+tab_pending, tab_reviewed = st.tabs(["Pending Review", "Already Reviewed"])
 
-for i, m in enumerate(filtered):
+def render_item(m, i, is_pending=True):
     comm = m["community"]
     acc = m.get("match")
     key = comm["name"]
     already_decided = key in decisions
 
-    # Determine proposed action
     if m["status"] == "NO MATCH" or not acc:
         proposed = "Create new account under Bellhaven"
     else:
@@ -71,44 +66,53 @@ for i, m in enumerate(filtered):
         elif needs_parent:
             proposed = "Update fields + re-parent to Bellhaven"
         else:
-            proposed = "Update name, address, and care type"
+            proposed = "Update differing fields"
 
     with st.expander(
         f"{comm['name']}  —  {m['status']}  (score {m['score']})" + (" ✓" if already_decided else ""),
-        expanded=(m["status"] != "CONFIDENT" and not already_decided)
+        expanded=is_pending and m["status"] != "CONFIDENT"
     ):
         st.info(f"**Proposed action:** {proposed}")
 
-        col1, col2 = st.columns(2)
-        with col1:
-            st.subheader("Website")
-            st.write(f"**Name:** {comm['name']}")
-            st.write(f"**Location:** {comm.get('city_state', '')}")
-            st.write(f"**Address:** {comm.get('address', '')}")
-            st.write(f"**Care:** {comm.get('care_offerings', '')}")
-        with col2:
-            st.subheader("CRM Match")
-            if acc:
-                st.write(f"**Name:** {acc.get('name')}")
-                st.write(f"**City:** {acc.get('billing_city')}, {acc.get('billing_state')}")
-                st.write(f"**Parent:** {acc.get('parent_name', 'None')}")
-                st.write(f"**Status:** {acc.get('status')}")
-                st.write(f"**Revenue:** {acc.get('lifetime_revenue', 0)}")
-                st.write(f"**AR:** {acc.get('outstanding_ar', 0)}")
-                if (acc.get("lifetime_revenue", 0) or 0) > 0 and (acc.get("outstanding_ar", 0) or 0) > 0:
-                    st.warning("Has revenue + AR → CHOW rule applies if parent changes")
+        st.subheader("Field Comparison")
+
+        def highlight(label, website_val, crm_val, will_change):
+            if will_change:
+                st.markdown(
+                    f"**{label}:** <span style='background-color:#3d3416; color:#ffe082; padding:2px 6px; border-radius:3px; border:1px solid #c9a227;'>{website_val}</span> ← will update (was: {crm_val or 'empty'})",
+                    unsafe_allow_html=True
+                )
             else:
-                st.write("No CRM account found")
+                st.markdown(
+                    f"**{label}:** {website_val or crm_val or '—'} <span style='color:#6c757d;'>(no change)</span>",
+                    unsafe_allow_html=True
+                )
+
+        city = comm.get("city_state", "").split(",")[0].strip()
+        state = comm.get("city_state", "").split(",")[-1].strip()[:2] if "," in comm.get("city_state", "") else ""
+
+        highlight("Name", comm.get("name"), acc.get("name") if acc else None, bool(acc and comm.get("name") != acc.get("name")))
+        highlight("Street", comm.get("street"), acc.get("billing_street") if acc else None, bool(acc and comm.get("street") and comm.get("street") != acc.get("billing_street")))
+        highlight("City", city, acc.get("billing_city") if acc else None, bool(acc and city != acc.get("billing_city")))
+        highlight("State", state, acc.get("billing_state") if acc else None, bool(acc and state != acc.get("billing_state")))
+        highlight("Zip", comm.get("zip"), acc.get("billing_zip") if acc else None, bool(acc and comm.get("zip") and comm.get("zip") != acc.get("billing_zip")))
+        highlight("Care Type", comm.get("care_offerings"), acc.get("care_type") if acc else None, bool(acc and comm.get("care_offerings") != acc.get("care_type")))
+
+        if acc:
+            parent_change = acc.get("parent_id") != BELLHAVEN_PARENT_ID
+            highlight("Parent", "Bellhaven Senior Living", acc.get("parent_name"), parent_change)
+            st.write(f"**Revenue:** {acc.get('lifetime_revenue', 0)} | **AR:** {acc.get('outstanding_ar', 0)} | **Status:** {acc.get('status')}")
+            if (acc.get("lifetime_revenue", 0) or 0) > 0 and (acc.get("outstanding_ar", 0) or 0) > 0:
+                st.warning("Has revenue + AR → CHOW rule applies if parent changes")
+        else:
+            st.write("**No existing CRM account** — will create new")
 
         if already_decided:
             st.success(f"Decided: {decisions[key]}")
-        else:
+        elif is_pending:
             col_a, col_b, col_c = st.columns(3)
             if col_a.button("Approve", key=f"approve_{i}"):
                 action = ""
-                city = comm.get("city_state", "").split(",")[0].strip()
-                state = comm.get("city_state", "").split(",")[-1].strip()[:2] if "," in comm.get("city_state", "") else ""
-
                 base_fields = {
                     "name": comm["name"],
                     "billing_street": comm.get("street", ""),
@@ -174,3 +178,15 @@ for i, m in enumerate(filtered):
                     st.rerun()
                 else:
                     st.error("Failed to mark inactive")
+
+with tab_pending:
+    pending = [m for m in matches if m["community"]["name"] not in decisions]
+    st.write(f"{len(pending)} items waiting for review")
+    for i, m in enumerate(pending):
+        render_item(m, i, is_pending=True)
+
+with tab_reviewed:
+    reviewed = [m for m in matches if m["community"]["name"] in decisions]
+    st.write(f"{len(reviewed)} items already decided")
+    for i, m in enumerate(reviewed):
+        render_item(m, i + 1000, is_pending=False)
