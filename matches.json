@@ -25,9 +25,9 @@
       "outstanding_ar": 0,
       "chow_current_account": "",
       "duplicate_of_account": "",
-      "note": "",
+      "note": "Updated from website match (score 1.2)",
       "created_by_candidate": false,
-      "updated_at": "2026-12-01 15:05:12Z"
+      "updated_at": "2026-12-02 07:02:10Z"
     },
     "score": 1.2,
     "status": "CONFIDENT",
@@ -59,9 +59,9 @@
       "outstanding_ar": 0,
       "chow_current_account": "",
       "duplicate_of_account": "",
-      "note": "",
+      "note": "Updated from website match (score 1.2)",
       "created_by_candidate": false,
-      "updated_at": "2026-12-01 15:05:12Z"
+      "updated_at": "2026-12-02 07:02:19Z"
     },
     "score": 1.2,
     "status": "CONFIDENT",
@@ -127,9 +127,9 @@
       "outstanding_ar": 9000,
       "chow_current_account": "",
       "duplicate_of_account": "",
-      "note": "",
+      "note": "Updated from website match (score 1.2)",
       "created_by_candidate": false,
-      "updated_at": "2026-12-01 15:05:12Z"
+      "updated_at": "2026-12-02 07:09:44Z"
     },
     "score": 1.2,
     "status": "CONFIDENT",
@@ -737,11 +737,11 @@
       "phone": "(419) 353-5019",
       "lifetime_revenue": 51250,
       "outstanding_ar": 3800,
-      "chow_current_account": "",
+      "chow_current_account": "001BC5A21C8300CD82",
       "duplicate_of_account": "",
-      "note": "",
+      "note": "CHOW: replaced by 001BC5A21C8300CD82",
       "created_by_candidate": false,
-      "updated_at": "2026-12-01 15:05:12Z"
+      "updated_at": "2026-12-02 07:20:52Z"
     },
     "score": 1.2,
     "status": "CONFIDENT",
@@ -1079,9 +1079,9 @@
       "outstanding_ar": 0,
       "chow_current_account": "",
       "duplicate_of_account": "",
-      "note": "",
+      "note": "Updated from website match (score 1.2)",
       "created_by_candidate": false,
-      "updated_at": "2026-12-01 15:05:12Z"
+      "updated_at": "2026-12-02 07:02:19Z"
     },
     "score": 1.09,
     "status": "CONFIDENT",
